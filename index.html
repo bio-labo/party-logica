@@ -1467,6 +1467,7 @@ const PARTY_ROOM_PREFIX = "MATCH_PARTY_ROOM_";
 let fbDb = null;
 let fbAuth = null;
 let fbAuthFailed = false;
+let fbLastAuthError = "";
 const myClientUid = "pl_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
 
 function initFirebaseSafe() {
@@ -1486,9 +1487,11 @@ async function ensureFirebaseReady() {
         fbAuth.signInAnonymously(),
         new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3500))
       ]);
-    } catch (_) {
+      fbLastAuthError = "";
+    } catch (err) {
       // auth/api-key-not-valid 等でもブロックせず Firestore 操作へ進むフォールバック
       fbAuthFailed = true;
+      fbLastAuthError = err?.code || err?.message || "auth-error";
     }
   }
   return true;
@@ -1511,6 +1514,10 @@ function normalizeFriendCode(raw) {
   return "";
 }
 
+function friendDocId(code) {
+  return PARTY_FRIEND_PREFIX + normalizeFriendCode(code).replace(/-/g, "");
+}
+
 function updateFriendBadgeUI() {
   const badge = document.getElementById("titleFriendBadge");
   if (!badge) return;
@@ -1529,7 +1536,7 @@ async function syncMyFriendProfile() {
   const myCode = normalizeFriendCode(userPrefs.friendCode);
   if (!myCode) return false;
   const myName = sanitizeText(userPrefs.playerName, 12) || "プレイヤー";
-  const docRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode);
+  const docRef = fbDb.collection("players").doc(friendDocId(myCode));
   try {
     await docRef.set({
       isSystemDoc: true,
@@ -1555,7 +1562,7 @@ async function subscribeMyFriendDoc() {
     try { friendDocUnsub(); } catch (_) {}
     friendDocUnsub = null;
   }
-  const docRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode);
+  const docRef = fbDb.collection("players").doc(friendDocId(myCode));
   friendDocUnsub = docRef.onSnapshot(snap => {
     const d = snap.exists ? (snap.data() || {}) : {};
     friendCloudState = {
@@ -1586,15 +1593,16 @@ async function sendFriendRequestByCode(rawCode) {
   if (!ok || !fbDb) return showToast("オンライン機能が利用できません（オフライン）");
   const synced = await syncMyFriendProfile();
   if (!synced) {
+    const authNote = fbAuth?.currentUser ? "認証OK" : `未認証:${fbLastAuthError || "unknown"}`;
     const hint = lastFriendSyncError === "permission-denied"
-      ? "権限エラー(permission-denied)：認証またはHTTPS環境を確認してください"
-      : (lastFriendSyncError || "通信エラー");
-    return showToast(`プロフィールの同期に失敗しました (${hint})`);
+      ? `権限エラー(${authNote})`
+      : `${lastFriendSyncError || "通信エラー"} (${authNote})`;
+    return showToast(`プロフィールの同期に失敗しました [${hint}]`);
   }
 
   const myName = sanitizeText(userPrefs.playerName, 12) || "プレイヤー";
-  const targetRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + targetCode);
-  const myRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode);
+  const targetRef = fbDb.collection("players").doc(friendDocId(targetCode));
+  const myRef = fbDb.collection("players").doc(friendDocId(myCode));
   const now = Date.now();
 
   try {
@@ -1641,8 +1649,8 @@ async function respondFriendRequest(fromCodeRaw, accept) {
   const reqInfo = friendCloudState.incomingRequests?.[fromCode] || { code: fromCode, name: "プレイヤー" };
   const fromName = sanitizeText(reqInfo.name, 12) || "プレイヤー";
 
-  const myRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode);
-  const fromRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + fromCode);
+  const myRef = fbDb.collection("players").doc(friendDocId(myCode));
+  const fromRef = fbDb.collection("players").doc(friendDocId(fromCode));
   const now = Date.now();
   const fvDel = firebase.firestore.FieldValue.delete();
 
@@ -1688,10 +1696,10 @@ async function cancelOutgoingFriendRequest(toCodeRaw) {
   const now = Date.now();
   try {
     const batch = fbDb.batch();
-    batch.update(fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode), {
+    batch.update(fbDb.collection("players").doc(friendDocId(myCode)), {
       isSystemDoc: true, updatedAt: now, [`outgoingRequests.${toCode}`]: fvDel
     });
-    const toRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + toCode);
+    const toRef = fbDb.collection("players").doc(friendDocId(toCode));
     const toSnap = await toRef.get();
     if (toSnap.exists) {
       batch.update(toRef, { isSystemDoc: true, updatedAt: now, [`incomingRequests.${myCode}`]: fvDel });
@@ -1712,10 +1720,10 @@ async function removeMutualFriend(peerCodeRaw) {
   const now = Date.now();
   try {
     const batch = fbDb.batch();
-    batch.update(fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode), {
+    batch.update(fbDb.collection("players").doc(friendDocId(myCode)), {
       isSystemDoc: true, updatedAt: now, [`friends.${peerCode}`]: fvDel
     });
-    const peerRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + peerCode);
+    const peerRef = fbDb.collection("players").doc(friendDocId(peerCode));
     const peerSnap = await peerRef.get();
     if (peerSnap.exists) {
       batch.update(peerRef, { isSystemDoc: true, updatedAt: now, [`friends.${myCode}`]: fvDel });
