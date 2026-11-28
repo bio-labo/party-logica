@@ -1531,25 +1531,12 @@ async function syncMyFriendProfile() {
   const myName = sanitizeText(userPrefs.playerName, 12) || "プレイヤー";
   const docRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode);
   try {
-    const snap = await docRef.get();
-    if (!snap.exists) {
-      await docRef.set({
-        isSystemDoc: true,
-        code: myCode,
-        name: myName,
-        incomingRequests: {},
-        outgoingRequests: {},
-        friends: {},
-        updatedAt: Date.now()
-      });
-    } else {
-      await docRef.update({
-        isSystemDoc: true,
-        code: myCode,
-        name: myName,
-        updatedAt: Date.now()
-      });
-    }
+    await docRef.set({
+      isSystemDoc: true,
+      code: myCode,
+      name: myName,
+      updatedAt: Date.now()
+    }, { merge: true });
     lastFriendSyncError = "";
     return true;
   } catch (err) {
@@ -1599,7 +1586,10 @@ async function sendFriendRequestByCode(rawCode) {
   if (!ok || !fbDb) return showToast("オンライン機能が利用できません（オフライン）");
   const synced = await syncMyFriendProfile();
   if (!synced) {
-    return showToast(`プロフィールの同期に失敗しました (${lastFriendSyncError || "通信エラー"})`);
+    const hint = lastFriendSyncError === "permission-denied"
+      ? "権限エラー(permission-denied)：認証またはHTTPS環境を確認してください"
+      : (lastFriendSyncError || "通信エラー");
+    return showToast(`プロフィールの同期に失敗しました (${hint})`);
   }
 
   const myName = sanitizeText(userPrefs.playerName, 12) || "プレイヤー";
