@@ -1531,27 +1531,25 @@ async function syncMyFriendProfile() {
   const myName = sanitizeText(userPrefs.playerName, 12) || "プレイヤー";
   const docRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode);
   try {
-    await fbDb.runTransaction(async tx => {
-      const snap = await tx.get(docRef);
-      if (!snap.exists) {
-        tx.set(docRef, {
-          isSystemDoc: true,
-          code: myCode,
-          name: myName,
-          incomingRequests: {},
-          outgoingRequests: {},
-          friends: {},
-          updatedAt: Date.now()
-        });
-      } else {
-        tx.update(docRef, {
-          isSystemDoc: true,
-          code: myCode,
-          name: myName,
-          updatedAt: Date.now()
-        });
-      }
-    });
+    const snap = await docRef.get();
+    if (!snap.exists) {
+      await docRef.set({
+        isSystemDoc: true,
+        code: myCode,
+        name: myName,
+        incomingRequests: {},
+        outgoingRequests: {},
+        friends: {},
+        updatedAt: Date.now()
+      });
+    } else {
+      await docRef.update({
+        isSystemDoc: true,
+        code: myCode,
+        name: myName,
+        updatedAt: Date.now()
+      });
+    }
     lastFriendSyncError = "";
     return true;
   } catch (err) {
