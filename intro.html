@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>パーティ・ロジカ (PARTY LOGICA) 公式ポータル ｜ 全21種パーティー＆心理戦ゲーム集</title>
+<meta name="description" content="人狼・ワードウルフ・ito風・大富豪・お絵かき伝言・大喜利・ウミガメのスープなど全21ゲームを収録！そのうち20ゲームが4桁合言葉のオンラインリアルタイム通信対戦に対応。完全無料・登録不要。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="パーティ・ロジカ (PARTY LOGICA) 公式紹介サイト">
+<meta property="og:description" content="全21タイトル収録＆20ゲームが4桁合言葉オンライン対戦対応！スマホ1台でもオンラインでも盛り上がる総合パーティーゲーム集。">
+<meta name="theme-color" content="#070b18">
+<style>
+  :root {
+    --bg-dark: #070b18;
+    --bg-card: rgba(19, 28, 54, 0.86);
+    --border-color: rgba(168, 85, 247, 0.34);
+    --purple: #a855f7;
+    --cyan: #00e5ff;
+    --gold: #facc15;
+    --crimson: #f43f5e;
+    --emerald: #10b981;
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --font-sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Meiryo", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    line-height: 1.65;
+    overflow-x: hidden;
+    position: relative;
+    background-image:
+      radial-gradient(circle at 20% 15%, rgba(124, 58, 237, 0.28) 0%, transparent 45%),
+      radial-gradient(circle at 82% 45%, rgba(6, 182, 212, 0.2) 0%, transparent 45%),
+      radial-gradient(circle at 50% 90%, rgba(244, 63, 94, 0.14) 0%, transparent 50%);
+    background-attachment: fixed;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* 🌟 ナビバー */
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    background: rgba(7, 11, 24, 0.9);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .nav-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    gap: 10px;
+  }
+
+  .nav-left { display: flex; align-items: center; gap: 10px; }
+
+  .btn-back-portal {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(0, 229, 255, 0.12);
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    color: #67e8f9;
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .btn-back-portal:hover { background: rgba(0, 229, 255, 0.24); color: #fff; }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text-primary);
+    font-weight: 900;
+    font-size: 1.05rem;
+  }
+
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    box-shadow: 0 0 14px rgba(168, 85, 247, 0.5);
+    object-fit: cover;
+  }
+
+  .brand-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #f8fafc 0%, #c084fc 55%, #00e5ff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .brand-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #7c3aed, #06b6d4);
+    color: #fff;
+    -webkit-text-fill-color: #fff;
+    font-size: 0.68rem;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    list-style: none;
+  }
+  .nav-links a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 700;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: #fff; }
+
+  .btn-nav-play {
+    background: linear-gradient(135deg, #a855f7, #06b6d4);
+    color: #fff !important;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-weight: 900 !important;
+    box-shadow: 0 4px 14px rgba(168, 85, 247, 0.4);
+    text-decoration: none;
+  }
+
+  .mobile-quick-nav {
+    display: none;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 8px 20px 10px;
+    border-top: 1px solid rgba(168, 85, 247, 0.16);
+    scrollbar-width: none;
+  }
+  .mobile-quick-nav::-webkit-scrollbar { display: none; }
+  .mobile-quick-nav a {
+    flex-shrink: 0;
+    background: rgba(19, 28, 54, 0.85);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    text-decoration: none;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+
+  /* 🚀 ヒーロー */
+  .hero { padding: 56px 0 64px; }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 44px;
+    align-items: center;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(168, 85, 247, 0.16);
+    border: 1px solid rgba(192, 132, 252, 0.4);
+    color: #e9d5ff;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    margin-bottom: 18px;
+  }
+
+  .hero h1 {
+    font-size: clamp(2rem, 4.4vw, 3.25rem);
+    font-weight: 900;
+    line-height: 1.18;
+    margin-bottom: 18px;
+  }
+
+  .hero h1 .hl {
+    background: linear-gradient(90deg, #facc15, #c084fc, #00e5ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero-desc {
+    font-size: 1.02rem;
+    color: var(--text-secondary);
+    margin-bottom: 26px;
+    max-width: 560px;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #9333ea, #06b6d4);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 900;
+    font-size: 1rem;
+    padding: 14px 28px;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(147, 51, 234, 0.42);
+    transition: transform 0.2s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(19, 28, 54, 0.85);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 0.96rem;
+    padding: 14px 22px;
+    border-radius: 14px;
+  }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    background: rgba(19, 28, 54, 0.82);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    padding: 14px 16px;
+  }
+  .stat-item strong { display: block; font-size: 1.25rem; font-weight: 900; color: var(--gold); }
+  .stat-item span { font-size: 0.72rem; color: var(--text-secondary); font-weight: 700; }
+
+  .hero-visual-card {
+    background: linear-gradient(145deg, rgba(27, 38, 72, 0.94), rgba(7, 11, 24, 0.96));
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    border-radius: 26px;
+    padding: 28px;
+    text-align: center;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
+  }
+
+  .hero-icon-big {
+    width: 148px;
+    height: 148px;
+    border-radius: 34px;
+    box-shadow: 0 14px 36px rgba(168, 85, 247, 0.4);
+    margin: 0 auto 18px;
+    display: block;
+  }
+
+  .hero-mini-pills {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .mini-pill {
+    background: rgba(168, 85, 247, 0.16);
+    border: 1px solid rgba(192, 132, 252, 0.36);
+    color: #e9d5ff;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 800;
+  }
+
+  /* 共通セクション */
+  .section-wrap { padding: 54px 0; }
+  .section-head { text-align: center; margin-bottom: 34px; }
+  .section-badge {
+    display: inline-block;
+    background: rgba(0, 229, 255, 0.14);
+    border: 1px solid rgba(0, 229, 255, 0.38);
+    color: var(--cyan);
+    font-size: 0.72rem;
+    font-weight: 900;
+    padding: 4px 12px;
+    border-radius: 999px;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+  .section-title { font-size: clamp(1.5rem, 3.2vw, 2.2rem); font-weight: 900; margin-bottom: 10px; }
+  .section-desc { color: var(--text-secondary); font-size: 0.94rem; max-width: 680px; margin: 0 auto; }
+
+  /* 🎮 全21ゲーム 7ジャンル */
+  .games-cat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(295px, 1fr));
+    gap: 18px;
+  }
+  .cat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 22px;
+    padding: 22px;
+  }
+  .cat-card h3 {
+    font-size: 1.1rem;
+    font-weight: 900;
+    margin-bottom: 10px;
+    color: #facc15;
+  }
+  .game-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+  .game-pill {
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(192, 132, 252, 0.28);
+    color: #f8fafc;
+  }
+  .cat-desc { font-size: 0.84rem; color: var(--text-muted); }
+
+  /* ⚙️ 機能カード */
+  .feat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .feat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    padding: 20px;
+  }
+  .feat-card h4 { font-size: 1.02rem; font-weight: 900; margin-bottom: 6px; color: #67e8f9; }
+  .feat-card p { font-size: 0.85rem; color: var(--text-secondary); }
+
+  /* ❓ FAQ */
+  .faq-list { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .faq-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .faq-q {
+    padding: 16px 20px;
+    font-weight: 800;
+    font-size: 0.96rem;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .faq-a {
+    display: none;
+    padding: 0 20px 16px;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+  }
+  .faq-item.open .faq-a { display: block; }
+
+  /* 🏁 下部CTA */
+  .cta-box {
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.26), rgba(6, 182, 212, 0.22));
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    border-radius: 26px;
+    padding: 40px 24px;
+    text-align: center;
+  }
+  .cta-box h2 { font-size: 1.7rem; font-weight: 900; margin-bottom: 10px; }
+  .cta-box p { color: var(--text-secondary); font-size: 0.94rem; margin-bottom: 22px; }
+
+  .footer {
+    border-top: 1px solid var(--border-color);
+    padding: 28px 0 40px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+  }
+  .footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 18px; margin: 10px 0; }
+  .footer-links a { color: var(--text-secondary); text-decoration: none; font-weight: 700; }
+
+  @media (max-width: 860px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .hero-stats { grid-template-columns: repeat(2, 1fr); }
+    .nav-links { display: none; }
+    .mobile-quick-nav { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<header class="navbar">
+  <div class="container nav-inner">
+    <div class="nav-left">
+      <a href="#" onclick="openLogicaPortal(); return false;" class="btn-back-portal">🏠 ポータルへ</a>
+      <a href="#" class="brand">
+        <img id="navPartyIcon" class="brand-icon" alt="パーティ・ロジカ">
+        <span class="brand-text">PARTY LOGICA <span class="brand-badge">Ver 1.0</span></span>
+      </a>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#games">全21ゲーム一覧</a></li>
+      <li><a href="#modes">3つの遊び方</a></li>
+      <li><a href="#faq">よくある質問</a></li>
+      <li><a href="index.html" class="btn-nav-play">🎉 今すぐプレイ</a></li>
+    </ul>
+  </div>
+  <nav class="mobile-quick-nav" aria-label="クイックナビ">
+    <a href="#games">🎮 全21ゲーム</a>
+    <a href="#modes">🌐 3つの遊び方</a>
+    <a href="#faq">❓ FAQ</a>
+    <a href="index.html">🎉 プレイする</a>
+  </nav>
+</header>
+
+<main>
+  <!-- 🚀 ヒーロー -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-eyebrow">🎉 全21タイトル収録 × 20ゲームがオンライン通信対戦対応</div>
+        <h1>1人でも、みんなでも。<br><span class="hl">究極のパーティーゲーム集！</span></h1>
+        <p class="hero-desc">
+          人狼（全12役職）・ワードウルフ・ito風・大富豪・お絵かき伝言・大喜利・ウミガメのスープなど<strong>全21ゲーム</strong>がこの1つに集結！
+          スマホ1台の交互プレイ、AI対戦、そして<strong>4桁合言葉のリアルタイム通信対戦</strong>（20ゲーム対応）まで完全無料で遊び放題。
+        </p>
+        <div class="hero-actions">
+          <a href="index.html" class="btn-primary">🎉 パーティ・ロジカを起動する ➔</a>
+          <a href="#games" class="btn-secondary">🎮 全21ゲームを見る</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-item"><strong>21種</strong><span>収録パーティーゲーム</span></div>
+          <div class="stat-item"><strong>20種</strong><span>4桁オンライン対戦</span></div>
+          <div class="stat-item"><strong>12役職</strong><span>本格クラシック人狼</span></div>
+          <div class="stat-item"><strong>0円</strong><span>完全無料・登録不要</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual-card">
+        <img id="heroPartyIcon" class="hero-icon-big" alt="パーティ・ロジカ アイコン">
+        <h2 style="font-size:1.3rem; font-weight:900; color:#e9d5ff;">PARTY LOGICA</h2>
+        <p style="font-size:0.86rem; color:var(--text-secondary); margin-top:6px;">
+          放課後も、休み時間も、オンライン通話でも。<br>開いた瞬間からすぐ盛り上がれる！
+        </p>
+        <div class="hero-mini-pills">
+          <span class="mini-pill">🐺 12役職 人狼</span>
+          <span class="mini-pill">🃏 本格トランプ4種</span>
+          <span class="mini-pill">🎨 お絵かき伝言</span>
+          <span class="mini-pill">🌐 4桁ルーム対戦</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 🎮 全21ゲームラインナップ -->
+  <section id="games" class="container section-wrap">
+    <div class="section-head">
+      <span class="section-badge">ALL 21 PARTY GAMES</span>
+      <h2 class="section-title">7ジャンル × 全21ゲーム・ラインナップ</h2>
+      <p class="section-desc">心理戦から協力ゲーム・お絵かき・謎解き・スピード勝負まで、気分に合わせて選べる！</p>
+    </div>
+
+    <div class="games-cat-grid">
+      <div class="cat-card">
+        <h3>🐺 ① 正体隠匿（4ゲーム）</h3>
+        <div class="game-pills">
+          <span class="game-pill">ワンナイト人狼</span>
+          <span class="game-pill">ワードウルフ</span>
+          <span class="game-pill">クラシック人狼(12役職)</span>
+          <span class="game-pill">インサイダーゲーム</span>
+        </div>
+        <p class="cat-desc">会話と推理でウソつきを見抜け！クラシック人狼は占い師・騎士・妖狐・てるてる等12役職を自由にカスタム可能。</p>
+      </div>
+
+      <div class="cat-card">
+        <h3>🌈 ② 協力・共感（2ゲーム）</h3>
+        <div class="game-pills">
+          <span class="game-pill">ito風レインボーナンバー</span>
+          <span class="game-pill">ジャストワン</span>
+        </div>
+        <p class="cat-desc">言葉の感覚や価値観をすり合わせて全員クリアを目指す！初対面や友達同士のアイスブレイクにも最適。</p>
+      </div>
+
+      <div class="cat-card">
+        <h3>🃏 ③ 心理トランプ（4ゲーム）</h3>
+        <div class="game-pills">
+          <span class="game-pill">インディアンポーカー</span>
+          <span class="game-pill">ダウト</span>
+          <span class="game-pill">大富豪(8切り/革命)</span>
+          <span class="game-pill">ババ抜き / ジジ抜き</span>
+        </div>
+        <p class="cat-desc">本格的なトランプカードUIを搭載！手札の出し方やブラフで白熱の心理戦を楽しめる定番4種。</p>
+      </div>
+
+      <div class="cat-card">
+        <h3>🎨 ④ 言葉・連想・お絵かき（4ゲーム）</h3>
+        <div class="game-pills">
+          <span class="game-pill">カタカナーシ</span>
+          <span class="game-pill">コードネーム風</span>
+          <span class="game-pill">お絵かき伝言ゲーム</span>
+          <span class="game-pill">大喜利ベストアンサー</span>
+        </div>
+        <p class="cat-desc">指描きCanvasで盛り上がるお絵かき伝言や、カタカナ禁止の説明バトルなど爆笑必至のクリエイティブ系。</p>
+      </div>
+
+      <div class="cat-card">
+        <h3>🐢 ⑤ 水平思考・謎解き（2ゲーム）</h3>
+        <div class="game-pills">
+          <span class="game-pill">ウミガメのスープ(15問)</span>
+          <span class="game-pill">ブラックストーリーズ(8問)</span>
+        </div>
+        <p class="cat-desc">「はい／いいえ」の質問を繰り返して不可解な状況の真相に迫る！ワンタップ質問チップで遊びやすい。</p>
+      </div>
+
+      <div class="cat-card">
+        <h3>⚡ ⑥ スピード・アクション（3ゲーム）</h3>
+        <div class="game-pills">
+          <span class="game-pill">ワードスナイパー</span>
+          <span class="game-pill">おばけキャッチ風</span>
+          <span class="game-pill">爆弾解除チキンレース</span>
+        </div>
+        <p class="cat-desc">ひらめきと反射神経が試される！オンラインでは解答タイム計測＆最速バッジでさらに白熱。</p>
+      </div>
+
+      <div class="cat-card">
+        <h3>🧠 ⑦ 会話＆心理診断（2ゲーム）</h3>
+        <div class="game-pills">
+          <span class="game-pill">NGワードゲーム</span>
+          <span class="game-pill">AI深層心理＆価値観診断</span>
+        </div>
+        <p class="cat-desc">自分のNGワードを踏まないよう誘導し合う心理戦と、4パラメータで8タイプを分析する本格診断。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 🌐 3つの遊び方 -->
+  <section id="modes" class="container section-wrap">
+    <div class="section-head">
+      <span class="section-badge">3 PLAY MODES</span>
+      <h2 class="section-title">いつでも誰でも遊べる3つのモード</h2>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card"><h4>🌐 4桁オンライン対戦（20種対応）</h4><p>4桁の合言葉ルームを作るだけで、離れた友達やオンライン通話メンバーとリアルタイム同期プレイ！</p></div>
+      <div class="feat-card"><h4>📱 1台回し＆交互プレイ</h4><p>スマホ1台を囲んでその場でサクッと遊べるローカルモードも充実。画面覗き見防止カバー付き。</p></div>
+      <div class="feat-card"><h4>🤖 1人用AI対戦モード</h4><p>人数が集まらないときでも大丈夫！AIプレイヤーを交えて人狼・トランプ・謎解きをいつでも練習可能。</p></div>
+      <div class="feat-card"><h4>📱 疑似横画面ワイドモード</h4><p>トランプや多人数盤面が見やすい「📱横 / 📱縦」切替や、フレンド検索・招待機能も標準搭載。</p></div>
+    </div>
+  </section>
+
+  <!-- ❓ FAQ -->
+  <section id="faq" class="container section-wrap">
+    <div class="section-head">
+      <span class="section-badge">FAQ</span>
+      <h2 class="section-title">よくある質問</h2>
+    </div>
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)"><span>Q. アプリのインストールや会員登録は必要ですか？</span><span>＋</span></div>
+        <div class="faq-a">A. 一切不要です！URLを開くだけですぐに21種類のパーティーゲームを無料で遊べます。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)"><span>Q. 友達とオンラインで遊ぶにはどうすればいいですか？</span><span>＋</span></div>
+        <div class="faq-a">A. 遊びたいゲームを選んで「オンライン対戦」からルームを作成し、表示される4桁の合言葉を友達に教えるだけで同じ部屋に集合できます（全21種中20ゲーム対応）。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 🏁 CTA -->
+  <section class="container section-wrap">
+    <div class="cta-box">
+      <h2>さあ、最高のパーティーを始めよう！</h2>
+      <p>完全無料・登録不要・インストール不要。ブラウザから今すぐ『パーティ・ロジカ』を開けます。</p>
+      <a href="index.html" class="btn-primary">🎉 パーティ・ロジカをプレイする ➔</a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div style="font-weight:900; color:#f8fafc;">PARTY LOGICA ｜ パーティ・ロジカ</div>
+    <div class="footer-links">
+      <a href="#" onclick="openLogicaPortal(); return false;">🏠 ロジカ・ポータルへ戻る</a>
+      <a href="#games">全21ゲーム一覧</a>
+      <a href="#modes">3つの遊び方</a>
+      <a href="index.html">ゲームを起動</a>
+    </div>
+    <div>&copy; 2026 LOGICA Project. All Rights Reserved.</div>
+  </div>
+</footer>
+
+<script>
+/* 🎉 パーティ・ロジカ 公式アイコン生成（icon.html 案B準拠） */
+function createPartyIconDataUrl() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.scale(0.5, 0.5);
+  const W = 1024, H = 1024, R = 224;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(R, 0); ctx.lineTo(W - R, 0); ctx.quadraticCurveTo(W, 0, W, R);
+  ctx.lineTo(W, H - R); ctx.quadraticCurveTo(W, H, W - R, H);
+  ctx.lineTo(R, H); ctx.quadraticCurveTo(0, H, 0, H - R);
+  ctx.lineTo(0, R); ctx.quadraticCurveTo(0, 0, R, 0);
+  ctx.closePath(); ctx.clip();
+
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0.0, '#4c1d95'); bgGrad.addColorStop(0.5, '#7c3aed'); bgGrad.addColorStop(1.0, '#06b6d4');
+  ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)'; ctx.fillRect(0, 0, W, H * 0.45);
+
+  // トランプカード2枚
+  [
+    { x: 560, y: 270, rot: -16, suit: '♠', color: '#0f172a', label: 'A' },
+    { x: 705, y: 310, rot: 22,  suit: '♥', color: '#e11d48', label: 'K' }
+  ].forEach(card => {
+    ctx.save();
+    ctx.translate(card.x, card.y); ctx.rotate(card.rot * Math.PI / 180);
+    ctx.beginPath(); ctx.roundRect(-62, -88, 124, 176, 18);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.fillStyle = card.color;
+    ctx.font = '900 38px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(card.label, -46, -42);
+    ctx.font = '84px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(card.suit, 0, 12);
+    ctx.restore();
+  });
+
+  // リボン
+  [
+    { pts: [[440, 520], [500, 320], [390, 210]], col: '#00e5ff' },
+    { pts: [[485, 555], [680, 480], [820, 560]], col: '#f43f5e' },
+    { pts: [[460, 535], [610, 390], [660, 180]], col: '#facc15' },
+    { pts: [[495, 580], [720, 620], [780, 740]], col: '#10b981' }
+  ].forEach(r => {
+    ctx.beginPath(); ctx.moveTo(r.pts[0][0], r.pts[0][1]);
+    ctx.quadraticCurveTo(r.pts[1][0], r.pts[1][1], r.pts[2][0], r.pts[2][1]);
+    ctx.strokeStyle = r.col; ctx.lineWidth = 18; ctx.lineCap = 'round'; ctx.stroke();
+  });
+
+  // ポッパー本体
+  ctx.save();
+  ctx.translate(345, 650); ctx.rotate(42 * Math.PI / 180);
+  ctx.beginPath();
+  ctx.moveTo(-124, -155); ctx.lineTo(124, -155);
+  ctx.lineTo(24, 185); ctx.quadraticCurveTo(0, 210, -24, 185); ctx.closePath();
+  const coneGrad = ctx.createLinearGradient(-124, 0, 124, 0);
+  coneGrad.addColorStop(0.0, '#d97706'); coneGrad.addColorStop(0.4, '#fef08a'); coneGrad.addColorStop(1.0, '#b45309');
+  ctx.fillStyle = coneGrad; ctx.fill();
+
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = 'rgba(244, 63, 94, 0.85)';
+  [-110, 10, 130].forEach(sy => {
+    ctx.beginPath();
+    ctx.moveTo(-150, sy); ctx.lineTo(150, sy - 65); ctx.lineTo(150, sy - 25); ctx.lineTo(-150, sy + 40);
+    ctx.closePath(); ctx.fill();
+  });
+  ctx.restore();
+
+  ctx.beginPath(); ctx.ellipse(0, -155, 126, 36, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#1e1b4b'; ctx.fill();
+  ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 10; ctx.stroke();
+  ctx.restore();
+
+  ctx.restore();
+  return c.toDataURL('image/png');
+}
+
+function toggleFaq(el) { el.parentElement.classList.toggle('open'); }
+
+function openLogicaPortal() {
+  const isLocal = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  window.location.href = isLocal ? '../ロジカ・ポータル/index.html' : 'https://bio-labo.github.io/';
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const iconUrl = createPartyIconDataUrl();
+  document.getElementById('navPartyIcon').src = iconUrl;
+  document.getElementById('heroPartyIcon').src = iconUrl;
+});
+</script>
+</body>
+</html>
