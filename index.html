@@ -1494,7 +1494,7 @@ async function ensureFirebaseReady() {
   return true;
 }
 
-const PARTY_FRIEND_PREFIX = "PARTY_FRIEND_";
+const PARTY_FRIEND_PREFIX = "MATCH_PARTY_FRIEND_";
 let friendCloudState = {
   loaded: false,
   incomingRequests: {},
@@ -1502,6 +1502,7 @@ let friendCloudState = {
   friends: {}
 };
 let friendDocUnsub = null;
+let lastFriendSyncError = "";
 
 function normalizeFriendCode(raw) {
   const s = sanitizeText(raw, 12).toUpperCase().replace(/\s+/g, "");
@@ -1551,8 +1552,11 @@ async function syncMyFriendProfile() {
         });
       }
     });
+    lastFriendSyncError = "";
     return true;
-  } catch (_) {
+  } catch (err) {
+    lastFriendSyncError = err?.code || err?.message || "unknown";
+    console.warn("syncMyFriendProfile error:", err);
     return false;
   }
 }
@@ -1595,7 +1599,10 @@ async function sendFriendRequestByCode(rawCode) {
 
   const ok = await ensureFirebaseReady();
   if (!ok || !fbDb) return showToast("オンライン機能が利用できません（オフライン）");
-  await syncMyFriendProfile();
+  const synced = await syncMyFriendProfile();
+  if (!synced) {
+    return showToast(`プロフィールの同期に失敗しました (${lastFriendSyncError || "通信エラー"})`);
+  }
 
   const myName = sanitizeText(userPrefs.playerName, 12) || "プレイヤー";
   const targetRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + targetCode);
@@ -1605,7 +1612,7 @@ async function sendFriendRequestByCode(rawCode) {
   try {
     const targetSnap = await targetRef.get();
     if (!targetSnap.exists) {
-      return showToast("そのコードのプレイヤーが見つかりません（相手がアプリを1度開く必要があります）");
+      return showToast("そのコードのプレイヤーが見つかりません（相手が1度この画面を開く必要があります）");
     }
     const targetData = targetSnap.data() || {};
     const targetName = sanitizeText(targetData.name, 12) || "プレイヤー";
@@ -1631,9 +1638,10 @@ async function sendFriendRequestByCode(rawCode) {
     await batch.commit();
     SoundFX.ok();
     showToast(`📨 ${targetName} (${targetCode}) にフレンド申請を送りました！`);
-  } catch (_) {
+  } catch (err) {
+    console.warn("sendFriendRequestByCode error:", err);
     SoundFX.ng();
-    showToast("フレンド申請の送信に失敗しました");
+    showToast(`フレンド申請の送信に失敗しました (${err?.code || "通信エラー"})`);
   }
 }
 
@@ -1677,9 +1685,10 @@ async function respondFriendRequest(fromCodeRaw, accept) {
       SoundFX.tap();
       showToast(`${fromName} さんの申請を断りました`);
     }
-  } catch (_) {
+  } catch (err) {
+    console.warn("respondFriendRequest error:", err);
     SoundFX.ng();
-    showToast("申請の処理に失敗しました");
+    showToast(`申請の処理に失敗しました (${err?.code || "通信エラー"})`);
   }
 }
 
