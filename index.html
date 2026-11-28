@@ -1072,8 +1072,11 @@ body.party-landscape-mode .toast {
           <div class="tmb-left">
             <span class="tmb-icon">🤝</span>
             <div>
-              <div class="tmb-title">フレンド</div>
-              <div class="tmb-sub">4桁合言葉ルーム入室・フレンド管理</div>
+              <div class="tmb-title" style="display:flex; align-items:center; gap:8px;">
+                <span>フレンド</span>
+                <span id="titleFriendBadge" style="display:none; background:#f43f5e; color:#fff; font-size:0.72rem; font-weight:900; padding:2px 8px; border-radius:999px; box-shadow:0 0 10px rgba(244,63,94,0.6);">🔔 0件</span>
+              </div>
+              <div class="tmb-sub">コードで申請・承認通知・4桁合言葉ルーム</div>
             </div>
           </div>
           <span class="tmb-arrow">▶</span>
@@ -1197,6 +1200,42 @@ function sanitizeText(str, maxLen = 40) {
     .slice(0, maxLen);
 }
 
+const BLOCKED_NAME_WORDS = [
+  "しね", "死ね", "ころす", "殺す", "ぶっころ", "きえろ", "消えろ", "かす", "くず", "ごみ",
+  "ばか", "馬鹿", "あほ", "阿呆", "ぶす", "でぶ", "ちび", "きもい", "うざい", "ざこ", "雑魚",
+  "がいじ", "池沼", "ちしょう",
+  "ちんこ", "ちんちん", "ちんぽ", "まんこ", "おっぱい", "せっくす", "えっち",
+  "やりまん", "やりちん", "ぱいずり", "おなにー", "きんたま", "金玉", "あなる", "ふぇら",
+  "れいぷ", "痴漢", "ちかん", "変態", "へんたい",
+  "にがー", "ちょん", "しなじん", "支那人", "やくざ", "暴力団", "てろ",
+  "運営", "公式", "管理者", "管理人", "システム", "admin", "administrator", "official", "moderator", "system",
+  "fuck", "shit", "bitch", "asshole", "dick", "cock", "pussy", "cunt", "nigger", "faggot", "slut", "whore", "rape", "kill", "nazi", "porn", "sex"
+];
+
+function normalizeForNameCheck(str) {
+  return String(str ?? "")
+    .toLowerCase()
+    .replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60))
+    .replace(/[\s\-_.・･*＊!！?？0-9０-９]/g, "");
+}
+
+function validatePlayerName(rawName) {
+  const clean = sanitizeText(rawName, 12);
+  if (!clean) {
+    return { ok: false, name: "", reason: "名前を入力してください" };
+  }
+  const norm = normalizeForNameCheck(clean);
+  const rawLower = clean.toLowerCase();
+  const hit = BLOCKED_NAME_WORDS.some(w => {
+    const wNorm = normalizeForNameCheck(w);
+    return (wNorm && norm.includes(wNorm)) || rawLower.includes(w.toLowerCase());
+  });
+  if (hit) {
+    return { ok: false, name: "", reason: "不適切な表現や使用できない単語が含まれています" };
+  }
+  return { ok: true, name: clean, reason: "" };
+}
+
 function clampInt(val, min, max, fallback) {
   const n = parseInt(val, 10);
   if (!Number.isFinite(n)) return fallback;
@@ -1229,7 +1268,9 @@ document.addEventListener("keydown", e => {
     inpOogiri: "btnOogiriSub",
     inpCnHintWord: "btnCnDeclare",
     inpMyNameEdit: "btnSaveMyName",
+    inpFirstPlayerName: "btnSaveFirstPlayerName",
     inpFriendRoomCode: "btnFriendRoomJoin",
+    inpAddFriendCode: "btnSendFriendReq",
     inpSetPlayerName: "btnSetSaveName",
     inpOnlineRoomCode: "btnCreateOrJoinOnline"
   };
@@ -1319,6 +1360,7 @@ function renderTrumpSeatsHTML(names, hands, activeTurnIdx) {
 
 const DEFAULT_PREFS = {
   playerName: "プレイヤー",
+  nameConfigured: false,
   friendCode: "PL-" + Math.floor(100000 + Math.random() * 900000),
   friendsList: [],
   muted: false,
@@ -1329,18 +1371,32 @@ const DEFAULT_PREFS = {
 function loadPrefs() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_PREFS, friendsList: [], customPlayerNames: [...DEFAULT_PREFS.customPlayerNames] };
+    if (!raw) {
+      const fresh = { ...DEFAULT_PREFS, friendsList: [], customPlayerNames: [...DEFAULT_PREFS.customPlayerNames] };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh)); } catch (_) {}
+      return fresh;
+    }
     const p = JSON.parse(raw);
-    return {
-      playerName: sanitizeText(p.playerName, 14) || "プレイヤー",
+    const nameCheck = validatePlayerName(p.playerName);
+    const pName = nameCheck.ok ? nameCheck.name : "プレイヤー";
+    const loaded = {
+      playerName: pName,
+      nameConfigured: nameCheck.ok && (typeof p.nameConfigured === "boolean" ? p.nameConfigured : (pName !== "プレイヤー")),
       friendCode: sanitizeText(p.friendCode, 12) || DEFAULT_PREFS.friendCode,
       friendsList: Array.isArray(p.friendsList) ? p.friendsList.slice(0, 30) : [],
       muted: Boolean(p.muted),
       skipRuleDefault: Boolean(p.skipRuleDefault),
       customPlayerNames: Array.isArray(p.customPlayerNames) && p.customPlayerNames.length >= 8
-        ? p.customPlayerNames.slice(0, 10).map((n, i) => sanitizeText(n, 12) || `プレイヤー${i+1}`)
+        ? p.customPlayerNames.slice(0, 10).map((n, i) => {
+            const c = validatePlayerName(n);
+            return c.ok ? c.name : `プレイヤー${i+1}`;
+          })
         : [...DEFAULT_PREFS.customPlayerNames]
     };
+    if (!p.friendCode) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded)); } catch (_) {}
+    }
+    return loaded;
   } catch (_) {
     return { ...DEFAULT_PREFS, friendsList: [], customPlayerNames: [...DEFAULT_PREFS.customPlayerNames] };
   }
@@ -1436,6 +1492,243 @@ async function ensureFirebaseReady() {
     }
   }
   return true;
+}
+
+const PARTY_FRIEND_PREFIX = "PARTY_FRIEND_";
+let friendCloudState = {
+  loaded: false,
+  incomingRequests: {},
+  outgoingRequests: {},
+  friends: {}
+};
+let friendDocUnsub = null;
+
+function normalizeFriendCode(raw) {
+  const s = sanitizeText(raw, 12).toUpperCase().replace(/\s+/g, "");
+  if (/^PL-\d{6}$/.test(s)) return s;
+  if (/^\d{6}$/.test(s)) return "PL-" + s;
+  return "";
+}
+
+function updateFriendBadgeUI() {
+  const badge = document.getElementById("titleFriendBadge");
+  if (!badge) return;
+  const cnt = Object.keys(friendCloudState.incomingRequests || {}).length;
+  if (cnt > 0) {
+    badge.style.display = "inline-block";
+    badge.textContent = `🔔 ${cnt}件`;
+  } else {
+    badge.style.display = "none";
+  }
+}
+
+async function syncMyFriendProfile() {
+  const ok = await ensureFirebaseReady();
+  if (!ok || !fbDb) return false;
+  const myCode = normalizeFriendCode(userPrefs.friendCode);
+  if (!myCode) return false;
+  const myName = sanitizeText(userPrefs.playerName, 12) || "プレイヤー";
+  const docRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode);
+  try {
+    await fbDb.runTransaction(async tx => {
+      const snap = await tx.get(docRef);
+      if (!snap.exists) {
+        tx.set(docRef, {
+          isSystemDoc: true,
+          code: myCode,
+          name: myName,
+          incomingRequests: {},
+          outgoingRequests: {},
+          friends: {},
+          updatedAt: Date.now()
+        });
+      } else {
+        tx.update(docRef, {
+          isSystemDoc: true,
+          code: myCode,
+          name: myName,
+          updatedAt: Date.now()
+        });
+      }
+    });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function subscribeMyFriendDoc() {
+  const synced = await syncMyFriendProfile();
+  if (!synced || !fbDb) return;
+  const myCode = normalizeFriendCode(userPrefs.friendCode);
+  if (!myCode) return;
+  if (friendDocUnsub) {
+    try { friendDocUnsub(); } catch (_) {}
+    friendDocUnsub = null;
+  }
+  const docRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode);
+  friendDocUnsub = docRef.onSnapshot(snap => {
+    const d = snap.exists ? (snap.data() || {}) : {};
+    friendCloudState = {
+      loaded: true,
+      incomingRequests: d.incomingRequests && typeof d.incomingRequests === "object" ? d.incomingRequests : {},
+      outgoingRequests: d.outgoingRequests && typeof d.outgoingRequests === "object" ? d.outgoingRequests : {},
+      friends: d.friends && typeof d.friends === "object" ? d.friends : {}
+    };
+    updateFriendBadgeUI();
+    if (document.getElementById("screen-friends")?.classList.contains("active")) {
+      renderFriendsScreen(true);
+    }
+  }, () => {});
+}
+
+async function sendFriendRequestByCode(rawCode) {
+  const targetCode = normalizeFriendCode(rawCode);
+  if (!targetCode) {
+    return showToast("パーティコードは「PL-123456」または6桁数字で入力してください");
+  }
+  const myCode = normalizeFriendCode(userPrefs.friendCode);
+  if (!myCode) return showToast("自分のパーティコードが不正です");
+  if (targetCode === myCode) return showToast("自分のコードには申請できません");
+  if (friendCloudState.friends?.[targetCode]) return showToast("すでにフレンド登録済みです！");
+  if (friendCloudState.outgoingRequests?.[targetCode]) return showToast("すでに申請送信済みです（相手の承認待ち）");
+
+  const ok = await ensureFirebaseReady();
+  if (!ok || !fbDb) return showToast("オンライン機能が利用できません（オフライン）");
+  await syncMyFriendProfile();
+
+  const myName = sanitizeText(userPrefs.playerName, 12) || "プレイヤー";
+  const targetRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + targetCode);
+  const myRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode);
+  const now = Date.now();
+
+  try {
+    const targetSnap = await targetRef.get();
+    if (!targetSnap.exists) {
+      return showToast("そのコードのプレイヤーが見つかりません（相手がアプリを1度開く必要があります）");
+    }
+    const targetData = targetSnap.data() || {};
+    const targetName = sanitizeText(targetData.name, 12) || "プレイヤー";
+
+    if (targetData.incomingRequests?.[myCode]) {
+      return showToast("すでに申請済みです（相手の承認待ち）");
+    }
+    if (targetData.friends?.[myCode]) {
+      return showToast("すでにフレンドです");
+    }
+
+    const batch = fbDb.batch();
+    batch.update(targetRef, {
+      isSystemDoc: true,
+      updatedAt: now,
+      [`incomingRequests.${myCode}`]: { code: myCode, name: myName, sentAt: now }
+    });
+    batch.update(myRef, {
+      isSystemDoc: true,
+      updatedAt: now,
+      [`outgoingRequests.${targetCode}`]: { code: targetCode, name: targetName, sentAt: now }
+    });
+    await batch.commit();
+    SoundFX.ok();
+    showToast(`📨 ${targetName} (${targetCode}) にフレンド申請を送りました！`);
+  } catch (_) {
+    SoundFX.ng();
+    showToast("フレンド申請の送信に失敗しました");
+  }
+}
+
+async function respondFriendRequest(fromCodeRaw, accept) {
+  const fromCode = normalizeFriendCode(fromCodeRaw);
+  const myCode = normalizeFriendCode(userPrefs.friendCode);
+  if (!fromCode || !myCode || !fbDb) return;
+  const myName = sanitizeText(userPrefs.playerName, 12) || "プレイヤー";
+  const reqInfo = friendCloudState.incomingRequests?.[fromCode] || { code: fromCode, name: "プレイヤー" };
+  const fromName = sanitizeText(reqInfo.name, 12) || "プレイヤー";
+
+  const myRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode);
+  const fromRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + fromCode);
+  const now = Date.now();
+  const fvDel = firebase.firestore.FieldValue.delete();
+
+  try {
+    const batch = fbDb.batch();
+    const myUpd = {
+      isSystemDoc: true,
+      updatedAt: now,
+      [`incomingRequests.${fromCode}`]: fvDel
+    };
+    const fromUpd = {
+      isSystemDoc: true,
+      updatedAt: now,
+      [`outgoingRequests.${myCode}`]: fvDel
+    };
+    if (accept) {
+      myUpd[`friends.${fromCode}`] = { code: fromCode, name: fromName, addedAt: now };
+      fromUpd[`friends.${myCode}`] = { code: myCode, name: myName, addedAt: now };
+    }
+    batch.update(myRef, myUpd);
+    const fromSnap = await fromRef.get();
+    if (fromSnap.exists) batch.update(fromRef, fromUpd);
+    await batch.commit();
+    if (accept) {
+      SoundFX.win();
+      showToast(`🎉 ${fromName} さんとフレンドになりました！`);
+    } else {
+      SoundFX.tap();
+      showToast(`${fromName} さんの申請を断りました`);
+    }
+  } catch (_) {
+    SoundFX.ng();
+    showToast("申請の処理に失敗しました");
+  }
+}
+
+async function cancelOutgoingFriendRequest(toCodeRaw) {
+  const toCode = normalizeFriendCode(toCodeRaw);
+  const myCode = normalizeFriendCode(userPrefs.friendCode);
+  if (!toCode || !myCode || !fbDb) return;
+  const fvDel = firebase.firestore.FieldValue.delete();
+  const now = Date.now();
+  try {
+    const batch = fbDb.batch();
+    batch.update(fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode), {
+      isSystemDoc: true, updatedAt: now, [`outgoingRequests.${toCode}`]: fvDel
+    });
+    const toRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + toCode);
+    const toSnap = await toRef.get();
+    if (toSnap.exists) {
+      batch.update(toRef, { isSystemDoc: true, updatedAt: now, [`incomingRequests.${myCode}`]: fvDel });
+    }
+    await batch.commit();
+    SoundFX.tap();
+    showToast("申請を取り消しました");
+  } catch (_) {
+    showToast("取り消しに失敗しました");
+  }
+}
+
+async function removeMutualFriend(peerCodeRaw) {
+  const peerCode = normalizeFriendCode(peerCodeRaw);
+  const myCode = normalizeFriendCode(userPrefs.friendCode);
+  if (!peerCode || !myCode || !fbDb) return;
+  const fvDel = firebase.firestore.FieldValue.delete();
+  const now = Date.now();
+  try {
+    const batch = fbDb.batch();
+    batch.update(fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + myCode), {
+      isSystemDoc: true, updatedAt: now, [`friends.${peerCode}`]: fvDel
+    });
+    const peerRef = fbDb.collection("players").doc(PARTY_FRIEND_PREFIX + peerCode);
+    const peerSnap = await peerRef.get();
+    if (peerSnap.exists) {
+      batch.update(peerRef, { isSystemDoc: true, updatedAt: now, [`friends.${myCode}`]: fvDel });
+    }
+    await batch.commit();
+    SoundFX.tap();
+    showToast("フレンドを解除しました");
+  } catch (_) {
+    showToast("解除に失敗しました");
+  }
 }
 
 /* ============================================================================
@@ -2153,16 +2446,86 @@ function openGenreGamesScreen(catId) {
   showScreen("games");
 }
 
-function renderFriendsScreen() {
+function renderFriendsScreen(skipSync = false) {
   showScreen("friends");
+  if (!skipSync) {
+    subscribeMyFriendDoc();
+  }
   const stage = document.getElementById("friendsStage");
   if (!stage) return;
+
+  const incomingList = Object.values(friendCloudState.incomingRequests || {}).sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0));
+  const outgoingList = Object.values(friendCloudState.outgoingRequests || {}).sort((a, b) => (b.sentAt || 0) - (a.sentAt || 0));
+  const friendsList = Object.values(friendCloudState.friends || {}).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+
   stage.innerHTML = `
     <div style="background:rgba(6,182,212,0.14); border:1.5px solid var(--neon-cyan); border-radius:14px; padding:12px;">
-      <div style="font-size:0.76rem; color:#cffafe;">あなたのパーティコード</div>
+      <div style="font-size:0.76rem; color:#cffafe;">あなたのパーティコード（相手に教えてね）</div>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:4px;">
         <strong style="font-size:1.25rem; color:var(--gold-light); letter-spacing:0.08em;">${escapeHtml(userPrefs.friendCode)}</strong>
         <button class="btn btn-sm btn-cyan" id="btnCopyMyFriendCode">📋 コピー</button>
+      </div>
+    </div>
+
+    <div class="settings-panel" style="border-color:${incomingList.length > 0 ? "#f43f5e" : "var(--border-subtle)"}; background:${incomingList.length > 0 ? "rgba(244,63,94,0.12)" : "rgba(15,23,42,0.65)"};">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-weight:900; color:${incomingList.length > 0 ? "#fda4af" : "var(--neon-cyan)"}; font-size:0.92rem;">
+          🔔 フレンド申請通知 ${incomingList.length > 0 ? `（${incomingList.length}件来ています！）` : ""}
+        </div>
+        ${!friendCloudState.loaded ? '<span style="font-size:0.72rem; color:#94a3b8;">同期中...</span>' : ""}
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+        ${incomingList.length === 0
+          ? '<div style="font-size:0.78rem; color:#94a3b8; text-align:center; padding:6px;">現在届いているフレンド申請はありません</div>'
+          : incomingList.map(r => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:#0b1020; border:1px solid rgba(244,63,94,0.45); border-radius:10px; flex-wrap:wrap;">
+              <div>
+                <div style="font-weight:900; font-size:0.86rem; color:#fff;">📩 ${escapeHtml(r.name)} さんから申請</div>
+                <div style="font-size:0.72rem; color:#fda4af;">${escapeHtml(r.code)}</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-sm btn-emerald" data-accept-req="${escapeHtml(r.code)}">✅ 承認</button>
+                <button class="btn btn-sm btn-ghost" data-reject-req="${escapeHtml(r.code)}">✕ 断る</button>
+              </div>
+            </div>
+          `).join("")}
+      </div>
+    </div>
+
+    <div class="settings-panel">
+      <div style="font-weight:900; color:var(--neon-purple); font-size:0.9rem;">📨 フレンド申請を送る（コードだけでOK！）</div>
+      <div style="font-size:0.74rem; color:#94a3b8;">相手のパーティコードを入力して申請すると、相手が承認した時にフレンド成立します。</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <input id="inpAddFriendCode" type="text" maxlength="12" placeholder="PL-123456（数字6桁のみも可）" style="flex:1; min-width:160px; background:#0b1020; border:1.5px solid #475569; color:#fff; padding:9px; border-radius:10px; font-weight:800; letter-spacing:0.06em;">
+        <button class="btn btn-sm btn-emerald" id="btnSendFriendReq">📨 申請する</button>
+      </div>
+      ${outgoingList.length > 0 ? `
+        <div style="margin-top:6px; border-top:1px solid rgba(255,255,255,0.08); padding-top:6px; display:flex; flex-direction:column; gap:5px;">
+          <div style="font-size:0.74rem; color:#fde047; font-weight:800;">⏳ 相手の承認待ち（${outgoingList.length}件）</div>
+          ${outgoingList.map(o => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:#0b1020; border-radius:8px;">
+              <div style="font-size:0.78rem;">👤 ${escapeHtml(o.name)} <span style="color:#94a3b8;">(${escapeHtml(o.code)})</span></div>
+              <button class="btn btn-sm btn-ghost" style="font-size:0.7rem; padding:4px 8px;" data-cancel-req="${escapeHtml(o.code)}">取消</button>
+            </div>
+          `).join("")}
+        </div>
+      ` : ""}
+    </div>
+
+    <div class="settings-panel">
+      <div style="font-weight:900; color:#6ee7b7; font-size:0.9rem;">👥 フレンドリスト（相互承認済み・${friendsList.length}人）</div>
+      <div style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
+        ${friendsList.length === 0
+          ? '<div style="font-size:0.78rem; color:#94a3b8; text-align:center; padding:8px;">まだ相互承認済みのフレンドはいません</div>'
+          : friendsList.map(f => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#0b1020; border-radius:10px;">
+              <div>
+                <div style="font-weight:900; font-size:0.86rem;">🤝 ${escapeHtml(f.name)}</div>
+                <div style="font-size:0.72rem; color:#94a3b8;">${escapeHtml(f.code)}</div>
+              </div>
+              <button class="btn btn-sm btn-crimson" data-del-mutual="${escapeHtml(f.code)}">解除</button>
+            </div>
+          `).join("")}
       </div>
     </div>
 
@@ -2171,28 +2534,6 @@ function renderFriendsScreen() {
       <div style="display:flex; gap:8px;">
         <input id="inpFriendRoomCode" type="text" maxlength="4" inputmode="numeric" placeholder="4桁番号 (例: 7777)" style="flex:1; background:#0b1020; border:1.5px solid #475569; color:#fff; padding:9px; border-radius:10px; font-weight:900; letter-spacing:0.12em;">
         <button class="btn btn-gold btn-sm" id="btnFriendRoomJoin">🚪 入室</button>
-      </div>
-    </div>
-
-    <div class="settings-panel">
-      <div style="font-weight:900; color:var(--neon-purple); font-size:0.9rem;">👥 フレンドリスト（メモ・登録）</div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <input id="inpAddFriendName" type="text" maxlength="12" placeholder="名前" style="flex:1; min-width:100px; background:#0b1020; border:1.5px solid #475569; color:#fff; padding:8px; border-radius:10px;">
-        <input id="inpAddFriendCode" type="text" maxlength="12" placeholder="PL-XXXXXX" style="flex:1; min-width:110px; background:#0b1020; border:1.5px solid #475569; color:#fff; padding:8px; border-radius:10px;">
-        <button class="btn btn-sm btn-emerald" id="btnAddFriend">＋ 登録</button>
-      </div>
-      <div style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
-        ${userPrefs.friendsList.length === 0
-          ? '<div style="font-size:0.78rem; color:#94a3b8; text-align:center; padding:8px;">まだ登録されたフレンドはいません</div>'
-          : userPrefs.friendsList.map((f, idx) => `
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#0b1020; border-radius:10px;">
-              <div>
-                <div style="font-weight:900; font-size:0.86rem;">🤝 ${escapeHtml(f.name)}</div>
-                <div style="font-size:0.72rem; color:#94a3b8;">${escapeHtml(f.code)}</div>
-              </div>
-              <button class="btn btn-sm btn-crimson" data-del-friend="${idx}">削除</button>
-            </div>
-          `).join("")}
       </div>
     </div>
   `;
@@ -2209,24 +2550,24 @@ function renderFriendsScreen() {
     joinOrCreatePartyRoom(code, null, null);
   };
 
-  document.getElementById("btnAddFriend").onclick = () => {
-    const fn = sanitizeText(document.getElementById("inpAddFriendName").value, 12);
-    const fc = sanitizeText(document.getElementById("inpAddFriendCode").value, 12);
-    if (!fn || !fc) return showToast("名前とコードを入力してください");
-    userPrefs.friendsList.push({ name: fn, code: fc });
-    savePrefs();
-    SoundFX.ok();
-    renderFriendsScreen();
+  document.getElementById("btnSendFriendReq").onclick = async () => {
+    const inp = document.getElementById("inpAddFriendCode");
+    const fc = inp?.value || "";
+    await sendFriendRequestByCode(fc);
+    if (inp) inp.value = "";
   };
 
-  stage.querySelectorAll("[data-del-friend]").forEach(b => {
-    b.onclick = () => {
-      const i = parseInt(b.getAttribute("data-del-friend"), 10);
-      userPrefs.friendsList.splice(i, 1);
-      savePrefs();
-      SoundFX.tap();
-      renderFriendsScreen();
-    };
+  stage.querySelectorAll("[data-accept-req]").forEach(b => {
+    b.onclick = () => respondFriendRequest(b.getAttribute("data-accept-req"), true);
+  });
+  stage.querySelectorAll("[data-reject-req]").forEach(b => {
+    b.onclick = () => respondFriendRequest(b.getAttribute("data-reject-req"), false);
+  });
+  stage.querySelectorAll("[data-cancel-req]").forEach(b => {
+    b.onclick = () => cancelOutgoingFriendRequest(b.getAttribute("data-cancel-req"));
+  });
+  stage.querySelectorAll("[data-del-mutual]").forEach(b => {
+    b.onclick = () => removeMutualFriend(b.getAttribute("data-del-mutual"));
   });
 }
 
@@ -2271,13 +2612,15 @@ function renderSettingsScreen() {
   `;
 
   document.getElementById("btnSetSaveName").onclick = () => {
-    const n = sanitizeText(document.getElementById("inpSetPlayerName").value, 12);
-    if (!n) return showToast("名前を入力してください");
-    userPrefs.playerName = n;
+    const res = validatePlayerName(document.getElementById("inpSetPlayerName").value);
+    if (!res.ok) { SoundFX.ng(); return showToast(res.reason); }
+    userPrefs.playerName = res.name;
+    userPrefs.nameConfigured = true;
     savePrefs();
     updateHeaderUI();
+    syncMyFriendProfile();
     SoundFX.ok();
-    showToast(`名前を「${n}」に変更しました！`);
+    showToast(`名前を「${res.name}」に変更しました！`);
   };
 
   document.getElementById("btnSetToggleSound").onclick = () => {
@@ -2296,10 +2639,25 @@ function renderSettingsScreen() {
   };
 
   document.getElementById("btnSaveDefNames").onclick = () => {
+    let blocked = false;
     document.querySelectorAll("[data-def-pname]").forEach(inp => {
       const i = parseInt(inp.getAttribute("data-def-pname"), 10);
-      userPrefs.customPlayerNames[i] = sanitizeText(inp.value, 12) || `プレイヤー${i + 1}`;
+      const rawVal = sanitizeText(inp.value, 12);
+      if (!rawVal) {
+        userPrefs.customPlayerNames[i] = `プレイヤー${i + 1}`;
+        return;
+      }
+      const res = validatePlayerName(rawVal);
+      if (!res.ok) {
+        blocked = true;
+        return;
+      }
+      userPrefs.customPlayerNames[i] = res.name;
     });
+    if (blocked) {
+      SoundFX.ng();
+      return showToast("不適切な表現が含まれているため保存できませんでした");
+    }
     savePrefs();
     SoundFX.ok();
     showToast("デフォルト参加者名を保存しました！");
@@ -2646,33 +3004,51 @@ function openGameSetupModal(gameId) {
     if (document.getElementById("setDeckSize")) currentSetupSettings.deckSize = document.getElementById("setDeckSize").value;
 
     const names = [];
+    let hasInvalid = false;
     document.querySelectorAll("[data-pidx]").forEach((inp, i) => {
-      const val = sanitizeText(inp.value, 12) || `プレイヤー${i+1}`;
-      names.push(val);
-      if (i > 0) userPrefs.customPlayerNames[i] = val;
+      const rawVal = sanitizeText(inp.value, 12);
+      if (!rawVal) {
+        names.push(`プレイヤー${i + 1}`);
+        return;
+      }
+      const res = validatePlayerName(rawVal);
+      if (!res.ok) {
+        hasInvalid = true;
+        return;
+      }
+      names.push(res.name);
+      if (i > 0) userPrefs.customPlayerNames[i] = res.name;
     });
+    if (hasInvalid) {
+      SoundFX.ng();
+      showToast("不適切な表現が含まれる名前は使用できません");
+      return null;
+    }
     savePrefs();
     currentSetupSettings.playerNames = names;
     return { ...currentSetupSettings };
   }
 
   document.getElementById("btnLaunchAI")?.addEventListener("click", () => {
-    SoundFX.ok();
     const cfg = collectSettings();
+    if (!cfg) return;
+    SoundFX.ok();
     closeModal();
     launchLocalGame(g, "ai", cfg);
   });
 
   document.getElementById("btnLaunchPass")?.addEventListener("click", () => {
-    SoundFX.ok();
     const cfg = collectSettings();
+    if (!cfg) return;
+    SoundFX.ok();
     closeModal();
     launchLocalGame(g, "pass", cfg);
   });
 
   document.getElementById("btnLaunchOnline")?.addEventListener("click", () => {
-    SoundFX.ok();
     const cfg = collectSettings();
+    if (!cfg) return;
+    SoundFX.ok();
     closeModal();
     openOnlineLobbyCreator(g, cfg);
   });
@@ -8129,15 +8505,70 @@ function applyPartyAppIcon() {
   if (link) { link.type = "image/png"; link.href = url; }
 }
 
+function promptInitialNameModal(onDone = null) {
+  openModal("🎉 ようこそ！まずは名前を決めよう", `
+    <p style="font-size:0.84rem; color:#cbd5e1; line-height:1.5;">
+      オンライン対戦やフレンド機能で表示される、あなたのニックネームを決めてください（あとからいつでも変更できます）。
+    </p>
+    <div style="display:flex; gap:6px;">
+      <input id="inpFirstPlayerName" type="text" maxlength="12" value="${userPrefs.playerName !== "プレイヤー" ? escapeHtml(userPrefs.playerName) : ""}" placeholder="ニックネームを入力 (例: ゆうた)" style="flex:1; background:#0b1020; border:2px solid var(--neon-cyan); color:#fff; padding:10px; border-radius:10px; font-weight:900;">
+      <button type="button" class="btn btn-sm btn-ghost" id="btnRandomFirstPlayerName">🎲 おまかせ</button>
+    </div>
+    <button class="btn btn-gold" id="btnSaveFirstPlayerName">🚀 この名前で始める！</button>
+  `);
+
+  setTimeout(() => document.getElementById("inpFirstPlayerName")?.focus(), 60);
+
+  document.getElementById("btnRandomFirstPlayerName")?.addEventListener("click", () => {
+    const samples = ["ロジカ", "アオ", "ハル", "ミライ", "レン", "ソラ", "リン", "レオ"];
+    const pick = samples[Math.floor(Math.random() * samples.length)] + Math.floor(10 + Math.random() * 90);
+    const inp = document.getElementById("inpFirstPlayerName");
+    if (inp) inp.value = pick;
+    SoundFX.tap();
+  });
+
+  document.getElementById("btnSaveFirstPlayerName")?.addEventListener("click", () => {
+    const res = validatePlayerName(document.getElementById("inpFirstPlayerName")?.value);
+    if (!res.ok) { SoundFX.ng(); return showToast(res.reason); }
+    userPrefs.playerName = res.name;
+    userPrefs.nameConfigured = true;
+    savePrefs();
+    updateHeaderUI();
+    syncMyFriendProfile();
+    closeModal();
+    SoundFX.win();
+    showToast(`ようこそ、${res.name} さん！`);
+    if (typeof onDone === "function") onDone();
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   initFirebaseSafe();
+  subscribeMyFriendDoc();
   initBgParticles();
   applyPartyAppIcon();
   updateHeaderUI();
   renderGenreCards();
 
-  document.getElementById("btnTitlePlay").addEventListener("click", () => { SoundFX.tap(); renderGenreCards(); showScreen("genres"); });
-  document.getElementById("btnTitleFriends").addEventListener("click", () => { SoundFX.tap(); renderFriendsScreen(); });
+  if (!userPrefs.nameConfigured) {
+    promptInitialNameModal();
+  }
+
+  document.getElementById("btnTitlePlay").addEventListener("click", () => {
+    SoundFX.tap();
+    if (!userPrefs.nameConfigured) {
+      return promptInitialNameModal(() => { renderGenreCards(); showScreen("genres"); });
+    }
+    renderGenreCards();
+    showScreen("genres");
+  });
+  document.getElementById("btnTitleFriends").addEventListener("click", () => {
+    SoundFX.tap();
+    if (!userPrefs.nameConfigured) {
+      return promptInitialNameModal(() => renderFriendsScreen());
+    }
+    renderFriendsScreen();
+  });
   document.getElementById("btnTitleSettings").addEventListener("click", () => { SoundFX.tap(); renderSettingsScreen(); });
 
   document.getElementById("btnGenresBackTitle").addEventListener("click", () => { SoundFX.tap(); goHome(); });
@@ -8178,14 +8609,16 @@ document.addEventListener("DOMContentLoaded", () => {
       <button class="btn btn-gold" id="btnSaveMyName">💾 名前を保存</button>
     `);
     document.getElementById("btnSaveMyName").onclick = () => {
-      const n = sanitizeText(document.getElementById("inpMyNameEdit").value, 12);
-      if (!n) return showToast("名前を入力してください");
-      userPrefs.playerName = n;
+      const res = validatePlayerName(document.getElementById("inpMyNameEdit").value);
+      if (!res.ok) { SoundFX.ng(); return showToast(res.reason); }
+      userPrefs.playerName = res.name;
+      userPrefs.nameConfigured = true;
       savePrefs();
       updateHeaderUI();
+      syncMyFriendProfile();
       closeModal();
       SoundFX.ok();
-      showToast(`名前を「${n}」に変更しました！`);
+      showToast(`名前を「${res.name}」に変更しました！`);
     };
   });
 });
